@@ -21,49 +21,11 @@ provider "aws" {
 }
 
 locals {
-  name_prefix = "terraform-${var.environment}"
-  common_tags = {
-    Environment = var.environment
-    ManagedBy   = "Terraform"
-  }
+  environment = terraform.workspace == "default" ? "dev" : terraform.workspace
 }
-
-resource "aws_security_group" "my_sg" {
-  name_prefix = "terraform-sg-"
-  description = "Security group for terraform learning"
-
-  ingress {
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = merge(local.common_tags, {
-    Name = "${local.name_prefix}-sg"
-  })
-}
-
-resource "aws_instance" "my_first_server" {
-  ami                    = var.ami_id
-  instance_type          = var.instance_type
-  vpc_security_group_ids = [aws_security_group.my_sg.id]
-
-  tags = merge(local.common_tags, {
-    Name = "${local.name_prefix}-server"
-  })
-}
+module "dev" {
+  source = "./modules/ec2"
+  environment = local.environment
+  instance_type = var.instance_type
+  ami_id = var.ami_id
+    }
